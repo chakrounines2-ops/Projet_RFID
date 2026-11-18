@@ -1,30 +1,9 @@
-
-import os
 import pymysql
+from db import connecter_bdd
 
-
-# ==============================
-# DATABASE CONNECTION (AIVEN)
-# ==============================
-
-
-def connecter_bdd():
-    import os
-    import pymysql
-
-    return pymysql.connect(
-        host=os.environ["AIVEN_HOST"],
-        port=int(os.environ["AIVEN_PORT"]),
-        user=os.environ["AIVEN_USER"],
-        password=os.environ["AIVEN_PASSWORD"],
-        database=os.environ["AIVEN_DATABASE"],
-        charset="utf8mb4",
-        ssl_ca=os.environ["AIVEN_CA_CERT"],
-        ssl_verify_cert=True,
-        ssl_verify_identity=True,
-        autocommit=False
-    )
-
+def stock_faible(restant, seuil):
+    # seuil = colonne products.seuil_minimum (voir ajout_poste_stock.sql)
+    return restant <= (seuil or 0)
 
 
 # ==============================
@@ -39,9 +18,9 @@ def afficher_stock():
 
         with connexion.cursor() as curseur:
             curseur.execute("""
-                SELECT reference, nom, quantite, seuil_minimum
-                FROM produits
-                ORDER BY reference
+                SELECT ref, title, quantite_final_restant, seuil_minimum
+                FROM products
+                ORDER BY ref
             """)
 
             produits = curseur.fetchall()
@@ -51,19 +30,18 @@ def afficher_stock():
             if not produits:
                 print("Aucun produit dans la base de donnees.")
 
-            for reference, nom, quantite, seuil in produits:
-                etat = "ALERTE" if quantite <= seuil else "Stock suffisant"
+            for reference, nom, restant, seuil in produits:
+                restant = restant or 0
+                etat = "ALERTE" if stock_faible(restant, seuil) else "Stock suffisant"
 
                 print(
                     f"{reference} | {nom} | "
-                    f"Quantite : {quantite} | "
+                    f"Restant : {restant} | "
                     f"Seuil : {seuil} | {etat}"
                 )
 
     except pymysql.MySQLError as erreur:
         print("Erreur de base de donnees :", erreur)
-    except (KeyError, ValueError) as erreur:
-        print("Configuration Aiven manquante ou invalide :", erreur)
     finally:
         if connexion:
             connexion.close()
@@ -74,7 +52,7 @@ def afficher_stock():
 # ==============================
 
 def effectuer_mouvement_force(type_mouvement):
-    reference = input("Reference du composant : ").strip().upper()
+    reference = input("Reference du produit (ex : ref001) : ").strip()
 
     try:
         quantite_mouvement = int(input("Quantite : "))
@@ -96,9 +74,9 @@ def effectuer_mouvement_force(type_mouvement):
 
             # Find and lock the product row
             curseur.execute("""
-                SELECT nom, quantite, seuil_minimum
-                FROM produits
-                WHERE reference = %s
+                SELECT title, quantite_final_restant, seuil_minimum
+                FROM products
+                WHERE ref = %s
                 FOR UPDATE
             """, (reference,))
 
@@ -110,17 +88,14 @@ def effectuer_mouvement_force(type_mouvement):
                 return
 
             nom, stock_actuel, seuil = produit
+            stock_actuel = stock_actuel or 0
 
             # Check available stock for an outgoing movement
-            if (
-                type_mouvement == "S"
-                and quantite_mouvement > stock_actuel
-            ):
+            if type_mouvement == "S" and quantite_mouvement > stock_actuel:
                 connexion.rollback()
                 print("Stock insuffisant : sortie refusee.")
                 return
 
-            # Calculate new stock
             if type_mouvement == "E":
                 nouveau_stock = stock_actuel + quantite_mouvement
                 type_bdd = "ENTREE"
@@ -128,19 +103,19 @@ def effectuer_mouvement_force(type_mouvement):
                 nouveau_stock = stock_actuel - quantite_mouvement
                 type_bdd = "SORTIE"
 
-            # Update product quantity
             curseur.execute("""
-                UPDATE produits
-                SET quantite = %s
-                WHERE reference = %s
+                UPDATE products
+                SET quantite_final_restant = %s
+                WHERE ref = %s
             """, (nouveau_stock, reference))
 
-            # Record the movement
+            # Historique (pas d'employe identifie en mode console)
             curseur.execute("""
                 INSERT INTO mouvements
-                (reference, type_mouvement, quantite)
-                VALUES (%s, %s, %s)
-            """, (type_bdd, ) + (quantite_mouvement,))
+                  (ref_product, titre, employe_ref, employe_nom, type_mouvement,
+                   quantite, stock_avant, stock_apres)
+                VALUES (%s, %s, NULL, 'console', %s, %s, %s, %s)
+            """, (reference, nom, type_bdd, quantite_mouvement, stock_actuel, nouveau_stock))
 
         connexion.commit()
 
@@ -148,7 +123,7 @@ def effectuer_mouvement_force(type_mouvement):
         print(f"Ancien stock : {stock_actuel}")
         print(f"Nouveau stock : {nouveau_stock}")
 
-        if nouveau_stock <= seuil:
+        if stock_faible(nouveau_stock, seuil):
             print(f"ALERTE : stock faible pour {nom} !")
         else:
             print("Stock suffisant.")
@@ -157,11 +132,6 @@ def effectuer_mouvement_force(type_mouvement):
         if connexion:
             connexion.rollback()
         print("Erreur de base de donnees :", erreur)
-
-    except (KeyError, ValueError) as erreur:
-        if connexion:
-            connexion.rollback()
-        print("Configuration Aiven manquante ou invalide :", erreur)
 
     finally:
         if connexion:
@@ -198,10 +168,6 @@ def menu():
         else:
             print("Choix invalide, recommence.")
 
-
-# ==============================
-# START PROGRAM
-# ==============================
 
 if __name__ == "__main__":
     menu()

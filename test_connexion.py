@@ -1,30 +1,13 @@
-
-import os
-import pymysql
-
+from db import connecter_bdd
 
 try:
-    connexion = pymysql.connect(
-        host=os.environ["AIVEN_HOST"],
-        port=int(os.environ.get("AIVEN_PORT", "18473")),
-        user=os.environ["AIVEN_USER"],
-        password=os.environ["AIVEN_PASSWORD"],
-        database=os.environ.get("AIVEN_DATABASE", "defaultdb"),
-        charset="utf8mb4",
-        ssl_ca=os.environ["AIVEN_CA_CERT"],
-        ssl_verify_cert=True,
-        ssl_verify_identity=True
-    )
-
-    print("Connexion Aiven reussie !")
+    connexion = connecter_bdd()
+    print("Connexion a la base locale reussie !")
 
     with connexion.cursor() as curseur:
-        curseur.execute("SELECT reference, nom, quantite FROM produits")
-        produits = curseur.fetchall()
-
-        print("\nProduits dans la base partagee :")
-
-        for produit in produits:
+        curseur.execute("SELECT ref, title, quantite_final_restant FROM products ORDER BY ref")
+        print("\nProduits dans la base :")
+        for produit in curseur.fetchall():
             print(produit)
 
     connexion.close()

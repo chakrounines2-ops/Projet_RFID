@@ -1,4 +1,4 @@
-from app import connecter_bdd
+from db import connecter_bdd
 
 conn = connecter_bdd()
 cursor = conn.cursor()

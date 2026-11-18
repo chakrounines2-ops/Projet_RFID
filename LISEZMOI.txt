@@ -1,0 +1,25 @@
+PROJET RFID - phpMyAdmin (demonstrateur.sql) + ESP32 + RC522
+
+=== PARTIE 1 : application Flask (sur le PC) ===
+1. XAMPP : demarrer Apache + MySQL
+2. phpMyAdmin : creer la base "demonstrateur" (utf8mb4_general_ci)
+3. Importer demonstrateur.sql dans cette base
+4. Onglet SQL : executer correctifs.sql puis ajout_nfc.sql (une seule fois chacun)
+5. Copier .env.example en .env  (renommer, enlever ".example")
+6. Terminal VS Code :
+     pip install -r requirements.txt
+     python test_connexion.py
+     python app.py        -> http://127.0.0.1:5000
+
+=== PARTIE 2 : firmware ESP32 (dans VS Code avec PlatformIO) ===
+1. Extension VS Code "PlatformIO IDE"
+2. Fichier > Ouvrir le dossier > firmware_esp32
+3. Modifier src/config.h : WiFi, IP du PC (ipconfig), EMP_REF
+4. Brancher l'ESP32 en USB, puis PlatformIO : Upload, puis Monitor
+5. Windows : autoriser Python dans le pare-feu (reseau prive), sinon l'ESP32 ne joint pas Flask
+   Le PC et l'ESP32 doivent etre sur le meme WiFi.
+
+=== Associer les tags aux produits ===
+1. Scanner un tag inconnu avec l'ESP32
+2. Ouvrir http://127.0.0.1:5000/tags : l'UID apparait, choisir le produit, Associer
+
