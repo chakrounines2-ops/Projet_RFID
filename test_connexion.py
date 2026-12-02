@@ -1,44 +1,33 @@
+
+import os
 import pymysql
+
 
 try:
     connexion = pymysql.connect(
-        host="127.0.0.1",
-        port=3306,
-        user="root",
-        password="",
-        database="gestion_stock",
-        charset="utf8mb4"
+        host=os.environ["AIVEN_HOST"],
+        port=int(os.environ.get("AIVEN_PORT", "18473")),
+        user=os.environ["AIVEN_USER"],
+        password=os.environ["AIVEN_PASSWORD"],
+        database=os.environ.get("AIVEN_DATABASE", "defaultdb"),
+        charset="utf8mb4",
+        ssl_ca=os.environ["AIVEN_CA_CERT"],
+        ssl_verify_cert=True,
+        ssl_verify_identity=True
     )
 
-    print("Connexion a MariaDB reussie !")
+    print("Connexion Aiven reussie !")
 
-    curseur = connexion.cursor()
-    curseur.execute(
-        "SELECT reference, nom, quantite, seuil_minimum FROM produits"
-    )
+    with connexion.cursor() as curseur:
+        curseur.execute("SELECT reference, nom, quantite FROM produits")
+        produits = curseur.fetchall()
 
-    produits = curseur.fetchall()
+        print("\nProduits dans la base partagee :")
 
-    print("\nListe des composants :")
+        for produit in produits:
+            print(produit)
 
-    for reference, nom, quantite, seuil in produits:
-        print(
-            f"{reference} | {nom} | "
-            f"Stock : {quantite} | Seuil : {seuil}"
-        )
-        print("\n--- ALERTES DE STOCK ---")
-
-    for reference, nom, quantite, seuil in produits:
-        if quantite <= seuil:
-            print(
-                f"ALERTE : {nom} ({reference}) "
-                f"— Stock restant : {quantite}"
-            )
-        else:
-            print(f"Stock suffisant : {nom}")
-
-    curseur.close()
     connexion.close()
 
-except pymysql.MySQLError as erreur:
-    print("Erreur :", erreur)
+except Exception as erreur:
+    print("Echec de connexion :", erreur)
