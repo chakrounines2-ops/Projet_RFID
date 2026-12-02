@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Commandes - Magasin RFID{% endblock %}
+{% block heading %}Commandes{% endblock %}
+
+{% block content %}
+<form method="post" class="panel">
+  <div class="panel-head"><h2>Nouvelle commande</h2></div>
+  <div class="panel-body">
+    <div class="form-grid cols-4">
+      <div>
+        <label for="magasinier">Employé (magasinier)</label>
+        <select id="magasinier" name="magasinier" required>
+          {% for ref, nom in magasiniers %}<option value="{{ ref }}">{{ nom }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="client">Client</label>
+        <select id="client" name="client" required>
+          {% for c in clients %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="ref_commande">Référence commande</label>
+        <input id="ref_commande" name="ref_commande" placeholder="Générée automatiquement si vide">
+      </div>
+      <div>
+        <label for="bac">Bac</label>
+        <select id="bac" name="bac">
+          {% for b in bacs %}<option>{{ b }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Référence</th><th>Produit</th><th>Position</th><th>En stock</th><th class="right">Quantité</th></tr>
+      </thead>
+      <tbody>
+      {% for ref, nom, q, pos, unite, bas in produits %}
+        <tr>
+          <td class="num">{{ ref }}</td>
+          <td>{{ nom }}</td>
+          <td>{{ pos or '-' }}</td>
+          <td class="num">{{ q }} {{ unite or '' }}
+            {% if bas %}<span class="badge bad">Stock bas</span>{% endif %}</td>
+          <td class="right">
+            <input type="number" min="0" max="{{ [q, 0]|max }}" value="0" name="qte_{{ ref }}"
+                   class="input-qty num" aria-label="Quantité pour {{ nom }}">
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">Aucun produit dans la base.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel-body" style="border-top:1px solid var(--line)">
+    <button class="btn btn-primary">Envoyer la commande</button>
+  </div>
+</form>
+
+<h2 class="section-title">Dernières commandes</h2>
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>N°</th><th>Référence</th><th>Client</th><th>Employé</th><th>Statut</th><th>Avancement</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+      {% for id, ref, client, emp, etat, date, nb, ok in commandes %}
+        <tr>
+          <td class="num">{{ id }}</td>
+          <td>{{ ref }}</td>
+          <td>{{ client }}</td>
+          <td>{{ emp }}</td>
+          <td>
+            {% if etat == 1 %}<span class="badge ok">Terminée</span>
+            {% elif ok > 0 %}<span class="badge warn">En cours</span>
+            {% else %}<span class="badge">En attente</span>{% endif %}
+          </td>
+          <td>
+            <div class="progress">
+              <div class="bar"><span style="width: {{ (ok / nb * 100)|round|int if nb else 0 }}%"></span></div>
+              <span class="num muted small">{{ ok }}/{{ nb }}</span>
+            </div>
+          </td>
+          <td class="num muted">{{ date.strftime('%d/%m/%Y %H:%M') if date else '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">Aucune commande pour l'instant.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

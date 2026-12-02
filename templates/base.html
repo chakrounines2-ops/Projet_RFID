@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Magasin RFID{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><span></span></div>
+      <div>
+        <div class="brand-name">Magasin RFID</div>
+        <div class="brand-sub">Gestion de stock</div>
+      </div>
+    </div>
+    <nav class="nav">
+      {% set ep = request.endpoint %}
+      <a href="{{ url_for('poste') }}" class="{{ 'active' if ep == 'poste' }}">Poste de stock</a>
+      <a href="{{ url_for('superviseur') }}" class="{{ 'active' if ep == 'superviseur' }}">Commandes</a>
+      <a href="{{ url_for('choisir_employe') }}" class="{{ 'active' if ep in ('choisir_employe', 'espace_employe') }}">Espace employé</a>
+      <a href="{{ url_for('historique') }}" class="{{ 'active' if ep == 'historique' }}">Historique</a>
+      <a href="{{ url_for('tags') }}" class="{{ 'active' if ep == 'tags' }}">Tags NFC</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <div>{% block actions %}{% endblock %}</div>
+    </header>
+
+    {% for message in get_flashed_messages() %}
+      <div class="notice info">{{ message }}</div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

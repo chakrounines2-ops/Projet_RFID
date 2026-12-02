@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Tags NFC - Magasin RFID{% endblock %}
+{% block heading %}Tags NFC{% endblock %}
+
+{% block content %}
+<form method="post" class="panel">
+  <div class="panel-head"><h2>Associer un tag</h2></div>
+  <div class="panel-body">
+    <div class="form-grid" style="grid-template-columns: 1fr 1.3fr auto; align-items:end">
+      <div>
+        <label for="uid">UID du tag
+          {% if inconnu.uid %}<span class="badge warn" style="margin-left:6px">Dernier scan inconnu à {{ inconnu.date }}</span>{% endif %}
+        </label>
+        <input id="uid" name="uid" value="{{ inconnu.uid or '' }}" placeholder="Scannez un tag puis rechargez la page" required>
+      </div>
+      <div>
+        <label for="cible">Associer à</label>
+        <select id="cible" name="cible">
+          <optgroup label="Employés (badge)">
+            {% for ref, nom, badge in employes %}<option value="e:{{ ref }}">{{ nom }}</option>{% endfor %}
+          </optgroup>
+          <optgroup label="Produits (pièce)">
+            {% for ref, nom, tag in produits %}<option value="p:{{ ref }}">{{ ref }} - {{ nom }}</option>{% endfor %}
+          </optgroup>
+        </select>
+      </div>
+      <div><button class="btn btn-primary">Associer</button></div>
+    </div>
+  </div>
+</form>
+
+<div style="display:grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap:20px; margin-top:20px; align-items:start">
+  <section class="panel">
+    <div class="panel-head"><h2>Employés</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employé</th><th>Badge</th></tr></thead>
+        <tbody>
+        {% for ref, nom, badge in employes %}
+          <tr><td>{{ nom }}</td><td class="num">{% if badge %}{{ badge }}{% else %}<span class="muted">Non associé</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:0">
+    <div class="panel-head"><h2>Produits</h2></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Référence</th><th>Produit</th><th>Tag NFC</th></tr></thead>
+        <tbody>
+        {% for ref, nom, tag in produits %}
+          <tr><td class="num">{{ ref }}</td><td>{{ nom }}</td><td class="num">{% if tag %}{{ tag }}{% else %}<span class="muted">Non associé</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

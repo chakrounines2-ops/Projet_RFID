@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Poste de stock - Magasin RFID{% endblock %}
+{% block heading %}Poste de stock{% endblock %}
+
+{% block content %}
+<div class="poste-grid">
+  <div id="app"></div>
+  <aside id="alertes"></aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/poste.js') }}"></script>
+{% endblock %}

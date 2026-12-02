@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ nom }} - Magasin RFID{% endblock %}
+{% block heading %}Bonjour {{ nom }}{% endblock %}
+{% block actions %}<a class="btn btn-ghost btn-sm" href="{{ url_for('choisir_employe') }}">Changer d'employé</a>{% endblock %}
+
+{% block content %}
+{% if not commandes %}
+  <div class="panel"><div class="empty">Aucune commande en cours.</div></div>
+{% endif %}
+
+{% for lid, cref, client, statut, lignes in commandes %}
+<section class="panel">
+  <div class="panel-head order-head">
+    <div class="order-title">
+      <h2>Commande {{ cref }}</h2>
+      <span class="muted">Client : {{ client }}</span>
+      {% if statut == 'EN_COURS' %}<span class="badge warn">En cours</span>{% else %}<span class="badge">En attente</span>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('demarrer', liste_id=lid) }}">
+      <input type="hidden" name="emp_ref" value="{{ emp_ref }}">
+      <button class="btn btn-warn btn-sm">Démarrer et allumer les produits</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Position</th><th>Référence</th><th>Produit</th><th>Bac</th><th class="right">Quantité</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for cid, ref, pnom, pos, q, etat, bac in lignes %}
+        <tr class="{{ 'done' if etat == 1 }}">
+          <td><strong>{{ pos or '-' }}</strong></td>
+          <td class="num">{{ ref }}</td>
+          <td>{{ pnom }}</td>
+          <td>{{ bac }}</td>
+          <td class="right num">{{ q }}</td>
+          <td class="right">
+            {% if etat == 1 %}
+              <span class="badge ok">Pris</span>
+            {% else %}
+              <form method="post" action="{{ url_for('prendre', ligne_id=cid) }}">
+                <input type="hidden" name="emp_ref" value="{{ emp_ref }}">
+                <button class="btn btn-ok btn-sm">Marquer comme pris</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>setTimeout(function () { location.reload(); }, 15000);</script>
+{% endblock %}
