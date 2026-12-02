@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Magasin RFID{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-<div class="shell">
+<div class="shell {{ '' if employe else 'locked' }}">
 
+  {% if employe %}
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark"><span></span></div>
@@ -20,18 +22,32 @@
     <nav class="nav">
       {% set ep = request.endpoint %}
       <a href="{{ url_for('poste') }}" class="{{ 'active' if ep == 'poste' }}">Poste de stock</a>
-      <a href="{{ url_for('superviseur') }}" class="{{ 'active' if ep == 'superviseur' }}">Commandes</a>
-      <a href="{{ url_for('choisir_employe') }}" class="{{ 'active' if ep in ('choisir_employe', 'espace_employe') }}">Espace employé</a>
-      <a href="{{ url_for('historique') }}" class="{{ 'active' if ep == 'historique' }}">Historique</a>
-      <a href="{{ url_for('tags') }}" class="{{ 'active' if ep == 'tags' }}">Tags NFC</a>
+      {% if employe.role == 'superviseur' %}
+        <a href="{{ url_for('historique') }}" class="{{ 'active' if ep == 'historique' }}">Historique des employés</a>
+        <a href="{{ url_for('produits') }}" class="{{ 'active' if ep == 'produits' }}">Produits</a>
+        <a href="{{ url_for('superviseur') }}" class="{{ 'active' if ep == 'superviseur' }}">Affecter des commandes</a>
+        <a href="{{ url_for('employes') }}" class="{{ 'active' if ep == 'employes' }}">Employés</a>
+        <a href="{{ url_for('tags') }}" class="{{ 'active' if ep == 'tags' }}">Tags NFC</a>
+      {% else %}
+        <a href="{{ url_for('historique') }}" class="{{ 'active' if ep == 'historique' }}">Mon historique</a>
+        <a href="{{ url_for('mes_commandes') }}" class="{{ 'active' if ep == 'mes_commandes' }}">Mes commandes</a>
+      {% endif %}
     </nav>
+    <div class="who">
+      <div class="who-name">{{ employe.nom }}</div>
+      <div class="muted small">{{ 'Superviseur' if employe.role == 'superviseur' else 'Technicien' }}</div>
+      <button class="btn btn-ghost btn-sm" onclick="fermerSession()">Fermer la session</button>
+    </div>
   </aside>
+  {% endif %}
 
   <main class="main">
+    {% if employe %}
     <header class="topbar">
       <h1>{% block heading %}{% endblock %}</h1>
       <div>{% block actions %}{% endblock %}</div>
     </header>
+    {% endif %}
 
     {% for message in get_flashed_messages() %}
       <div class="notice info">{{ message }}</div>
@@ -41,6 +57,39 @@
   </main>
 
 </div>
+<script>
+  /* Verrou de l'interface : dès que la session change (badge passé, session
+     fermée ou expirée), on redirige vers la bonne page :
+     - technicien qui vient de badger -> ses commandes
+     - superviseur qui vient de badger, ou session fermée -> poste de stock
+     Et si une pièce est scannée depuis une autre page, on affiche le poste. */
+  (function () {
+    const employeAffiche = {{ (employe.ref if employe else none)|tojson }};
+    const cmdvAffiche = {{ cmd_version|tojson }};
+    const POSTE = "{{ url_for('poste') }}", COMMANDES = "{{ url_for('mes_commandes') }}";
+    function aller(url) {
+      if (location.pathname === url) location.reload(); else location.href = url;
+    }
+    async function verifier() {
+      try {
+        const r = await fetch("{{ url_for('api_session') }}");
+        const s = await r.json();
+        if (s.ref !== employeAffiche) {
+          aller(s.ref && s.role === "technicien" ? COMMANDES : POSTE);
+        } else if (s.scan && location.pathname !== POSTE) {
+          location.href = POSTE;
+        } else if (location.pathname === COMMANDES && s.cmdv !== cmdvAffiche) {
+          location.reload();   /* un produit vient d'être scanné pendant la préparation */
+        }
+      } catch (x) { /* serveur injoignable : on réessaie */ }
+    }
+    setInterval(verifier, 1500);
+  })();
+  async function fermerSession() {
+    await fetch("{{ url_for('api_deconnexion') }}", {method: "POST"});
+    location.href = "{{ url_for('poste') }}";
+  }
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

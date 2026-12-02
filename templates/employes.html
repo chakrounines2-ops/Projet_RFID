@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Employés - Magasin RFID{% endblock %}
+{% block heading %}Employés{% endblock %}
+
+{% block content %}
+<form method="post" class="panel" autocomplete="off">
+  <div class="panel-head"><h2>Ajouter un employé</h2></div>
+  <div class="panel-body">
+    <div class="form-grid cols-4">
+      <div><label for="name">Nom *</label><input id="name" name="name" value="{{ form.name or '' }}" required></div>
+      <div><label for="lname">Prénom *</label><input id="lname" name="lname" value="{{ form.lname or '' }}" required></div>
+      <div><label for="ref">Référence (matricule) *</label><input id="ref" name="ref" value="{{ form.ref or '' }}" required></div>
+      <div>
+        <label for="role">Rôle *</label>
+        <select id="role" name="role">
+          <option value="technicien" {{ 'selected' if form.role != 'superviseur' }}>Technicien</option>
+          <option value="superviseur" {{ 'selected' if form.role == 'superviseur' }}>Superviseur</option>
+        </select>
+      </div>
+      <div><label for="phone">Téléphone *</label><input id="phone" name="phone" inputmode="numeric" pattern="[0-9]{8,10}" value="{{ form.phone or '' }}" required></div>
+      <div><label for="email">Email *</label><input id="email" name="email" type="email" value="{{ form.email or '' }}" required></div>
+      <div><label for="password">Mot de passe *</label><input id="password" name="password" type="password" autocomplete="new-password" required></div>
+      <div><label for="rfid_badge">Badge RFID (UID)</label><input id="rfid_badge" name="rfid_badge" value="{{ form.rfid_badge or '' }}" placeholder="Facultatif : associable plus tard"></div>
+    </div>
+  </div>
+  <div class="panel-body" style="border-top:1px solid var(--line)">
+    <button class="btn btn-primary">Ajouter l'employé</button>
+  </div>
+</form>
+
+<h2 class="section-title">Liste des employés</h2>
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Employé</th><th>Référence</th><th>Rôle</th><th>Contact</th><th>Badge</th><th>Commandes en cours</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for ref, nom, prenom, email, tel, role, badge, en_cours in employes %}
+        <tr>
+          <td><strong>{{ nom }}</strong> {{ prenom }}</td>
+          <td class="num">{{ ref }}</td>
+          <td>{% if role == 'superviseur' %}<span class="badge bad">Superviseur</span>{% else %}<span class="badge ok">Technicien</span>{% endif %}</td>
+          <td class="small">{{ email }}<br><span class="muted num">{{ tel }}</span></td>
+          <td class="num">{% if badge %}{{ badge }}{% else %}<span class="muted">Non associé</span>{% endif %}</td>
+          <td class="num">{{ en_cours }}</td>
+          <td class="right">
+            {% if ref == moi %}
+              <span class="muted small">Vous</span>
+            {% else %}
+              <form method="post" action="{{ url_for('supprimer_employe', ref=ref) }}" data-nom="{{ nom }} {{ prenom }}"
+                    onsubmit="return confirm('Supprimer définitivement ' + this.dataset.nom + ' ? Cette action est irréversible.');">
+                <button class="btn btn-warn btn-sm">Supprimer</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">Aucun employé.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="muted small" style="margin-top:12px">Le badge et le rôle peuvent aussi être modifiés depuis la page Tags NFC. Supprimer un employé ne supprime pas son historique.</p>
+{% endblock %}

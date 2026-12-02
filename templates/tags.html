@@ -17,7 +17,7 @@
         <label for="cible">Associer à</label>
         <select id="cible" name="cible">
           <optgroup label="Employés (badge)">
-            {% for ref, nom, badge in employes %}<option value="e:{{ ref }}">{{ nom }}</option>{% endfor %}
+            {% for ref, nom, badge, role in employes %}<option value="e:{{ ref }}">{{ nom }}</option>{% endfor %}
           </optgroup>
           <optgroup label="Produits (pièce)">
             {% for ref, nom, tag in produits %}<option value="p:{{ ref }}">{{ ref }} - {{ nom }}</option>{% endfor %}
@@ -34,10 +34,19 @@
     <div class="panel-head"><h2>Employés</h2></div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Employé</th><th>Badge</th></tr></thead>
+        <thead><tr><th>Employé</th><th>Badge</th><th>Rôle</th></tr></thead>
         <tbody>
-        {% for ref, nom, badge in employes %}
-          <tr><td>{{ nom }}</td><td class="num">{% if badge %}{{ badge }}{% else %}<span class="muted">Non associé</span>{% endif %}</td></tr>
+        {% for ref, nom, badge, role in employes %}
+          <tr><td>{{ nom }}</td><td class="num">{% if badge %}{{ badge }}{% else %}<span class="muted">Non associé</span>{% endif %}</td>
+            <td>
+              <form method="post">
+                <input type="hidden" name="emp_ref" value="{{ ref }}">
+                <select name="role" onchange="this.form.submit()" aria-label="Rôle de {{ nom }}">
+                  <option value="technicien" {{ 'selected' if role != 'superviseur' }}>Technicien</option>
+                  <option value="superviseur" {{ 'selected' if role == 'superviseur' }}>Superviseur</option>
+                </select>
+              </form>
+            </td></tr>
         {% endfor %}
         </tbody>
       </table>

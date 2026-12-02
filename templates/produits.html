@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Produits - Magasin RFID{% endblock %}
+{% block heading %}Produits en stock{% endblock %}
+
+{% block content %}
+<div class="kpis">
+  <div class="kpi"><span class="kpi-val">{{ stats.total }}</span><span class="kpi-lab">Produits enregistrés</span></div>
+  <div class="kpi kpi-bad"><span class="kpi-val">{{ stats.bas }}</span><span class="kpi-lab">Sous le seuil minimum</span></div>
+  <div class="kpi"><span class="kpi-val">{{ stats.sans_tag }}</span><span class="kpi-lab">Sans tag RFID</span></div>
+  <div class="kpi"><span class="kpi-val">{{ stats.libres }}</span><span class="kpi-lab">Emplacements libres</span></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <div class="toolbar">
+      <input id="recherche" type="search" placeholder="Rechercher une référence, un produit, un emplacement…" aria-label="Rechercher un produit">
+      <div class="seg-filter" role="group" aria-label="Filtrer">
+        <button type="button" class="active" data-filtre="tous">Tous</button>
+        <button type="button" data-filtre="bas">Sous le seuil</button>
+        <button type="button" data-filtre="sans-tag">Sans tag</button>
+      </div>
+    </div>
+    <span class="muted small" id="compteur">{{ produits|length }} produit(s)</span>
+  </div>
+  <div class="table-wrap">
+    <table id="table-produits">
+      <thead>
+        <tr><th>Référence</th><th>Produit</th><th>Emplacement</th><th class="right">Stock</th>
+            <th class="right">Seuil</th><th>Niveau</th><th>Tag RFID</th><th class="right">Prix</th></tr>
+      </thead>
+      <tbody>
+      {% for p in produits %}
+        <tr data-bas="{{ 1 if p.bas else 0 }}" data-tag="{{ 1 if p.tag else 0 }}"
+            data-texte="{{ (p.ref ~ ' ' ~ p.titre ~ ' ' ~ p.position)|lower }}">
+          <td class="num"><strong>{{ p.ref }}</strong></td>
+          <td>{{ p.titre }}</td>
+          <td class="num">{{ p.position or '-' }}</td>
+          <td class="right num"><strong class="{{ 'txt-bad' if p.bas }}">{{ p.stock }}</strong> <span class="muted small">{{ p.unite }}</span></td>
+          <td class="right num muted">{{ p.seuil }}</td>
+          <td>
+            {% set ratio = ((p.stock / (p.seuil * 3)) * 100) if p.seuil else 100 %}
+            <div class="level {{ 'level-bad' if p.bas }}">
+              <div class="bar"><span style="width: {{ [ratio, 100]|min|round|int }}%"></span></div>
+              {% if p.bas %}<span class="badge bad">Sous le seuil</span>{% else %}<span class="badge ok">OK</span>{% endif %}
+            </div>
+          </td>
+          <td class="num">{% if p.tag %}{{ p.tag }}{% else %}<span class="muted">Non associé</span>{% endif %}</td>
+          <td class="right num">{{ p.prix or '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">Aucun produit dans la base.</td></tr>
+      {% endfor %}
+      <tr id="aucun" hidden><td colspan="8" class="empty">Aucun produit ne correspond à la recherche.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="muted small" style="margin-top:12px">La barre de niveau compare le stock à 3 fois le seuil minimum. Les nouveaux produits s'ajoutent en scannant un tag inconnu au poste de stock.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    const champ = document.getElementById("recherche");
+    const boutons = document.querySelectorAll(".seg-filter button");
+    const lignes = document.querySelectorAll("#table-produits tbody tr[data-texte]");
+    let filtre = "tous";
+    function appliquer() {
+      const q = champ.value.trim().toLowerCase();
+      let n = 0;
+      lignes.forEach(function (tr) {
+        const okFiltre = filtre === "tous" || (filtre === "bas" && tr.dataset.bas === "1") ||
+                         (filtre === "sans-tag" && tr.dataset.tag === "0");
+        const visible = okFiltre && (!q || tr.dataset.texte.indexOf(q) !== -1);
+        tr.hidden = !visible;
+        if (visible) n++;
+      });
+      document.getElementById("compteur").textContent = n + " produit(s)";
+      document.getElementById("aucun").hidden = n !== 0 || lignes.length === 0;
+    }
+    champ.addEventListener("input", appliquer);
+    boutons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        boutons.forEach(function (x) { x.classList.remove("active"); });
+        b.classList.add("active"); filtre = b.dataset.filtre; appliquer();
+      });
+    });
+  })();
+</script>
+{% endblock %}

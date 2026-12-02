@@ -1,19 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Historique - Magasin RFID{% endblock %}
-{% block heading %}Historique des mouvements{% endblock %}
+{% block heading %}{{ 'Historique des employés' if tous else 'Mon historique' }}{% endblock %}
 
 {% block content %}
+{% if tous %}
+<form method="get" class="filter-row">
+  <label for="employe">Employé</label>
+  <select id="employe" name="employe" onchange="this.form.submit()">
+    <option value="">Tous les employés</option>
+    {% for ref, nom in employes %}
+      <option value="{{ ref }}" {{ 'selected' if ref == filtre }}>{{ nom }}</option>
+    {% endfor %}
+  </select>
+</form>
+{% endif %}
+
 <div class="panel">
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Date</th><th>Employé</th><th>Produit</th><th>Mouvement</th><th class="right">Quantité</th><th class="right">Stock</th></tr>
+        <tr><th>Date</th>{% if tous %}<th>Employé</th>{% endif %}<th>Produit</th><th>Mouvement</th><th class="right">Quantité</th><th class="right">Stock</th></tr>
       </thead>
       <tbody>
       {% for date, emp, ref, titre, type, q, avant, apres in lignes %}
         <tr>
           <td class="num muted">{{ date.strftime('%d/%m/%Y %H:%M:%S') if date else '-' }}</td>
-          <td>{{ emp or '-' }}</td>
+          {% if tous %}<td>{{ emp or '-' }}</td>{% endif %}
           <td>{{ ref }} <span class="muted">{{ titre or '' }}</span></td>
           <td>
             {% if type == 'ENTREE' %}<span class="badge ok">Entrée</span>
@@ -23,11 +35,11 @@
           <td class="right num">{{ avant }} <span class="muted">&rarr;</span> <strong>{{ apres }}</strong></td>
         </tr>
       {% else %}
-        <tr><td colspan="6" class="empty">Aucun mouvement pour l'instant.</td></tr>
+        <tr><td colspan="{{ 6 if tous else 5 }}" class="empty">Aucun mouvement pour l'instant.</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
-<p class="muted small" style="margin-top:12px">Les 100 derniers mouvements sont affichés.</p>
+<p class="muted small" style="margin-top:12px">Les 200 derniers mouvements sont affichés.</p>
 {% endblock %}

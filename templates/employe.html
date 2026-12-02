@@ -1,30 +1,48 @@
 {% extends "base.html" %}
 {% block title %}{{ nom }} - Magasin RFID{% endblock %}
 {% block heading %}Bonjour {{ nom }}{% endblock %}
-{% block actions %}<a class="btn btn-ghost btn-sm" href="{{ url_for('choisir_employe') }}">Changer d'employé</a>{% endblock %}
 
 {% block content %}
+{% if info_scan %}
+  <div class="notice {{ info_scan.type }} scan-info">{{ info_scan.texte }}</div>
+{% endif %}
+
 {% if not commandes %}
-  <div class="panel"><div class="empty">Aucune commande en cours.</div></div>
+  <div class="panel"><div class="empty">Aucune commande ne vous est affectée pour l'instant.</div></div>
 {% endif %}
 
 {% for lid, cref, client, statut, lignes in commandes %}
-<section class="panel">
+{% set active = (lid == active_id) %}
+<section class="panel {{ 'order-active' if active }}">
   <div class="panel-head order-head">
     <div class="order-title">
       <h2>Commande {{ cref }}</h2>
       <span class="muted">Client : {{ client }}</span>
-      {% if statut == 'EN_COURS' %}<span class="badge warn">En cours</span>{% else %}<span class="badge">En attente</span>{% endif %}
+      {% if active %}<span class="badge info">Préparation en cours</span>
+      {% elif statut == 'EN_COURS' %}<span class="badge warn">En cours</span>
+      {% else %}<span class="badge">En attente</span>{% endif %}
     </div>
-    <form method="post" action="{{ url_for('demarrer', liste_id=lid) }}">
-      <input type="hidden" name="emp_ref" value="{{ emp_ref }}">
-      <button class="btn btn-warn btn-sm">Démarrer et allumer les produits</button>
-    </form>
+    {% if active %}
+      <form method="post" action="{{ url_for('arreter_preparation') }}">
+        <button class="btn btn-ghost btn-sm">Mettre en pause</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('demarrer', liste_id=lid) }}">
+        <button class="btn btn-warn btn-sm">Démarrer et allumer les produits</button>
+      </form>
+    {% endif %}
   </div>
+  {% if active %}
+    <div class="scan-hint">
+      <div class="scan-ring small-ring"></div>
+      <div><strong>Scannez chaque produit au moment où vous le prenez.</strong>
+        <div class="muted small">La ligne est validée automatiquement, le stock est mis à jour et la LED s'éteint.</div></div>
+    </div>
+  {% endif %}
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Position</th><th>Référence</th><th>Produit</th><th>Bac</th><th class="right">Quantité</th><th></th></tr>
+        <tr><th>Position</th><th>Référence</th><th>Produit</th><th>Bac</th><th class="right">Quantité</th><th class="right">État</th></tr>
       </thead>
       <tbody>
       {% for cid, ref, pnom, pos, q, etat, bac in lignes %}
@@ -35,14 +53,9 @@
           <td>{{ bac }}</td>
           <td class="right num">{{ q }}</td>
           <td class="right">
-            {% if etat == 1 %}
-              <span class="badge ok">Pris</span>
-            {% else %}
-              <form method="post" action="{{ url_for('prendre', ligne_id=cid) }}">
-                <input type="hidden" name="emp_ref" value="{{ emp_ref }}">
-                <button class="btn btn-ok btn-sm">Marquer comme pris</button>
-              </form>
-            {% endif %}
+            {% if etat == 1 %}<span class="badge ok">Pris</span>
+            {% elif active %}<span class="badge bad">À scanner</span>
+            {% else %}<span class="badge">En attente</span>{% endif %}
           </td>
         </tr>
       {% endfor %}

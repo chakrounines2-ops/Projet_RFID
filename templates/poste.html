@@ -3,10 +3,25 @@
 {% block heading %}Poste de stock{% endblock %}
 
 {% block content %}
+{% if employe %}
 <div class="poste-grid">
   <div id="app"></div>
   <aside id="alertes"></aside>
 </div>
+{% else %}
+{# Écran d'accueil : rien d'autre que le badge tant que personne n'est identifié #}
+<div class="lock-screen">
+  <div class="brand lock-brand">
+    <div class="brand-mark"><span></span></div>
+    <div>
+      <div class="brand-name">Magasin RFID</div>
+      <div class="brand-sub">Gestion de stock</div>
+    </div>
+  </div>
+  <div id="app" class="lock-card"></div>
+  <div class="lock-clock" id="horloge"></div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
